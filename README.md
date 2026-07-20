@@ -47,9 +47,15 @@ ansible-playbook -i test/inventory.ini site.yml
 ansible-playbook -i test/inventory.ini site.yml   # run again — should report 0 changed
 ```
 
-The second run reporting zero changes is the actual proof of idempotency, not an assumption — re-running a playbook against an already-configured host should touch nothing.
+That process found two real bugs the first pass didn't catch — a log path that pointed at a directory the package never creates (the service was crash-looping until this was fixed via `journalctl`), and a live timestamp in the config template that broke idempotency by making the file byte-different on every run. Both fixed and re-verified: a clean re-run now reports `changed=0` on both hosts.
 
-**One documented limitation:** UFW needs netfilter access this container test environment doesn't grant without more privilege than is reasonable to hand a test container, so the firewall role is skipped when it detects a Docker environment (`ansible_virtualization_type != "docker"`) and runs for real on actual hosts/VMs. Every other task — chrony, unattended-upgrades, logrotate, and the full Zabbix agent install/config/service lifecycle — runs and is verified for real in the container test.
+![First run succeeds by the play recap, but the actual service is crash-looping — root cause found via journalctl, fixed, and idempotency (changed=0 on a clean re-run) verified](screenshots/bugs-found-and-idempotency-proof.png)
+
+A running service isn't proof it works — so the agent was queried for real data with `zabbix_get`, not just checked with `systemctl`:
+
+![zabbix_get returning real hostname, live CPU load, and agent version — plus chrony, logrotate, and unattended-upgrades all verified from the baseline role](screenshots/live-agent-verification.png)
+
+**One documented limitation:** UFW needs netfilter access this container test environment doesn't grant without more privilege than is reasonable to hand a test container, so the firewall role is skipped when it detects a Docker environment (`ansible_facts['virtualization_type'] != "docker"`) and runs for real on actual hosts/VMs. Every other task — chrony, unattended-upgrades, logrotate, and the full Zabbix agent install/config/service lifecycle — runs and is verified for real in the container test.
 
 ## License
 
