@@ -7,4 +7,4 @@
   ansible.builtin.systemd:
     name: zabbix-agent2
     state: restarted
-  when: ansible_service_mgr == 'systemd'
+  when: ansible_facts['service_mgr'] == 'systemd'

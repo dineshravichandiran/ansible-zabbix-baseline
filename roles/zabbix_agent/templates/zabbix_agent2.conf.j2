@@ -1,8 +1,13 @@
 # Managed by Ansible (roles/zabbix_agent) — changes here will be overwritten.
-# Source: {{ inventory_hostname }}, generated {{ ansible_date_time.iso8601 }}
+# Source: {{ inventory_hostname }}
+#
+# No timestamp in this header on purpose: a "generated at" value would
+# make Jinja2 re-render a byte-different file on every run regardless
+# of whether anything actually changed, breaking idempotency — this
+# task would report "changed" forever instead of only when it's true.
 
 PidFile=/run/zabbix/zabbix_agent2.pid
-LogFile=/var/log/zabbix-agent2/zabbix_agent2.log
+LogFile=/var/log/zabbix/zabbix_agent2.log
 LogFileSize=1
 
 Server={{ zabbix_server_ip }}

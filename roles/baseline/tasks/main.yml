@@ -18,7 +18,7 @@
         name: chrony
         enabled: true
         state: started
-      when: ansible_service_mgr == 'systemd'
+      when: ansible_facts['service_mgr'] == 'systemd'
 
 # UFW needs netfilter access this playbook's Docker-based test
 # environment doesn't grant by default — real hosts/VMs get the full
@@ -26,7 +26,7 @@
 - name: Configure a default-deny firewall scoped to SSH + Zabbix
   when:
     - baseline_configure_firewall | bool
-    - ansible_virtualization_type != "docker"
+    - ansible_facts['virtualization_type'] != "docker"
   block:
     - name: Install ufw
       ansible.builtin.apt:
