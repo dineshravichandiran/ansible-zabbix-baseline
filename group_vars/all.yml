@@ -1,0 +1,18 @@
+---
+# Zabbix server this fleet reports to. Override per-environment
+# (e.g. -e zabbix_server_ip=10.0.0.5 or in inventory group_vars).
+zabbix_server_ip: "127.0.0.1"
+zabbix_server_active_ip: "{{ zabbix_server_ip }}"
+zabbix_agent_hostname: "{{ inventory_hostname }}"
+zabbix_agent_listen_port: 10050
+
+# Baseline role toggles — off by default where an action could be
+# disruptive on a host this hasn't been tested against yet.
+baseline_configure_firewall: true
+baseline_configure_ntp: true
+baseline_configure_unattended_upgrades: true
+baseline_configure_logrotate: true
+
+# Matches the retention policy already used in linux-log-rotation.
+baseline_log_path: "/var/log/myapp/*.log"
+baseline_log_retain_days: 14

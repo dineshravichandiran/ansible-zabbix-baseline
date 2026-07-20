@@ -1,0 +1,3 @@
+---
+zabbix_version: "7.4"
+zabbix_agent_package: zabbix-agent2

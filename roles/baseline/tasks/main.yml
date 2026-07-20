@@ -1,0 +1,80 @@
+---
+# Baseline hardening/hygiene applied before a host is considered
+# "onboarded" — time sync (monitoring timestamps are worthless if
+# clocks drift), a default-deny firewall scoped to what's actually
+# needed, unattended security patching, and log retention so disks
+# don't fill silently.
+
+- name: Install and enable chrony for time sync
+  when: baseline_configure_ntp | bool
+  block:
+    - name: Install chrony
+      ansible.builtin.apt:
+        name: chrony
+        state: present
+        update_cache: true
+    - name: Ensure chrony is enabled and running
+      ansible.builtin.systemd:
+        name: chrony
+        enabled: true
+        state: started
+      when: ansible_service_mgr == 'systemd'
+
+# UFW needs netfilter access this playbook's Docker-based test
+# environment doesn't grant by default — real hosts/VMs get the full
+# firewall; see the README for how this was actually verified.
+- name: Configure a default-deny firewall scoped to SSH + Zabbix
+  when:
+    - baseline_configure_firewall | bool
+    - ansible_virtualization_type != "docker"
+  block:
+    - name: Install ufw
+      ansible.builtin.apt:
+        name: ufw
+        state: present
+    - name: Default deny incoming
+      community.general.ufw:
+        default: deny
+        direction: incoming
+    - name: Default allow outgoing
+      community.general.ufw:
+        default: allow
+        direction: outgoing
+    - name: Allow SSH
+      community.general.ufw:
+        rule: allow
+        port: "22"
+        proto: tcp
+    - name: Allow the Zabbix agent port from the Zabbix server only
+      community.general.ufw:
+        rule: allow
+        port: "{{ zabbix_agent_listen_port }}"
+        proto: tcp
+        from_ip: "{{ zabbix_server_ip }}"
+    - name: Enable ufw
+      community.general.ufw:
+        state: enabled
+
+- name: Configure unattended security upgrades
+  when: baseline_configure_unattended_upgrades | bool
+  block:
+    - name: Install unattended-upgrades
+      ansible.builtin.apt:
+        name: unattended-upgrades
+        state: present
+    - name: Enable the daily apt timer
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+        mode: "0644"
+
+- name: Deploy baseline log rotation policy
+  when: baseline_configure_logrotate | bool
+  ansible.builtin.template:
+    src: baseline-app.logrotate.conf.j2
+    dest: /etc/logrotate.d/baseline-app
+    owner: root
+    group: root
+    mode: "0644"

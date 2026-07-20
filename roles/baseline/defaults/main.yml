@@ -1,0 +1,7 @@
+---
+baseline_configure_firewall: true
+baseline_configure_ntp: true
+baseline_configure_unattended_upgrades: true
+baseline_configure_logrotate: true
+baseline_log_path: "/var/log/myapp/*.log"
+baseline_log_retain_days: 14

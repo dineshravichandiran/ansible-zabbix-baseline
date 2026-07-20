@@ -1,0 +1,17 @@
+# Managed by Ansible (roles/baseline) — changes here will be overwritten.
+# Same shape as logrotate/myapp.logrotate.conf in linux-log-rotation,
+# with one fix carried over from there: no inline trailing comments on
+# directives that take an argument (size, rotate, create) — logrotate's
+# parser misreads them as part of the value and fails silently loud.
+
+{{ baseline_log_path }} {
+    daily
+    size 10M
+    rotate {{ baseline_log_retain_days }}
+    compress
+    delaycompress
+    missingok
+    notifempty
+    dateext
+    dateformat -%Y%m%d
+}

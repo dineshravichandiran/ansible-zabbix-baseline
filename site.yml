@@ -1,0 +1,7 @@
+---
+- name: Onboard hosts into monitoring, with a hardened baseline
+  hosts: monitored_hosts
+  become: true
+  roles:
+    - baseline
+    - zabbix_agent

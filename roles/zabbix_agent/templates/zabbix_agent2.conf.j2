@@ -1,0 +1,15 @@
+# Managed by Ansible (roles/zabbix_agent) — changes here will be overwritten.
+# Source: {{ inventory_hostname }}, generated {{ ansible_date_time.iso8601 }}
+
+PidFile=/run/zabbix/zabbix_agent2.pid
+LogFile=/var/log/zabbix-agent2/zabbix_agent2.log
+LogFileSize=1
+
+Server={{ zabbix_server_ip }}
+ServerActive={{ zabbix_server_active_ip }}
+Hostname={{ zabbix_agent_hostname }}
+ListenPort={{ zabbix_agent_listen_port }}
+
+# Passive checks only accept from the server; active checks push out.
+# Keeping both narrows the blast radius if either channel is misused.
+DenyKey=system.run[*]

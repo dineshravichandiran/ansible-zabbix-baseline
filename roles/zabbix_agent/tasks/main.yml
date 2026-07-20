@@ -1,0 +1,47 @@
+---
+# Onboards a Debian/Ubuntu host into Zabbix monitoring: adds the
+# official Zabbix repo, installs zabbix-agent2, templates its config
+# from inventory vars, and ensures it's running and enabled.
+
+- name: Check whether the Zabbix apt repo is already registered
+  ansible.builtin.stat:
+    path: /etc/apt/sources.list.d/zabbix.list
+  register: zabbix_repo_file
+
+- name: Download the Zabbix release package for this OS release
+  ansible.builtin.get_url:
+    url: "https://repo.zabbix.com/zabbix/{{ zabbix_version }}/release/ubuntu/pool/main/z/zabbix-release/zabbix-release_latest_{{ zabbix_version }}+ubuntu{{ ansible_distribution_version }}_all.deb"
+    dest: /tmp/zabbix-release.deb
+    mode: "0644"
+  when: not zabbix_repo_file.stat.exists
+
+- name: Register the Zabbix apt repo
+  ansible.builtin.apt:
+    deb: /tmp/zabbix-release.deb
+  when: not zabbix_repo_file.stat.exists
+  notify: Update apt cache
+
+- name: Flush handlers so the repo is live before installing the agent
+  ansible.builtin.meta: flush_handlers
+
+- name: Install zabbix-agent2
+  ansible.builtin.apt:
+    name: "{{ zabbix_agent_package }}"
+    state: present
+    update_cache: true
+
+- name: Template zabbix_agent2.conf from inventory vars
+  ansible.builtin.template:
+    src: zabbix_agent2.conf.j2
+    dest: /etc/zabbix/zabbix_agent2.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart zabbix-agent2
+
+- name: Ensure zabbix-agent2 is enabled and running
+  ansible.builtin.systemd:
+    name: zabbix-agent2
+    enabled: true
+    state: started
+  when: ansible_service_mgr == 'systemd'
